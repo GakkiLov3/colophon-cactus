@@ -1,6 +1,11 @@
 ---
 import type { CollectionEntry } from "astro:content";
+import path from "node:path";
+import { readImageSize } from "@/_colophon/images";
 import FormattedDate from "@/components/FormattedDate.astro";
+import { tagHref } from "@/data/post";
+import { isSafeAssetUrl } from "@/site.config";
+import { formatReadingTime, t } from "../../i18n";
 
 interface Props {
 	content: CollectionEntry<"post">;
@@ -11,28 +16,41 @@ const {
 	content: { data },
 	readingTime,
 } = Astro.props;
+const safeCover = data.cover && isSafeAssetUrl(data.cover) ? data.cover.trim() : "";
+const coverSize =
+	safeCover && safeCover.startsWith("/")
+		? readImageSize(path.resolve(process.cwd(), "public"), safeCover)
+		: null;
 ---
 
 {
-	data.cover && (
+	safeCover && (
 		<div class="mb-6 aspect-video">
-			<img alt="" width={748} height={420} src={data.cover} class="h-full w-full object-cover" />
+			<img
+				alt=""
+				src={safeCover}
+				width={coverSize?.width}
+				height={coverSize?.height}
+				loading="lazy"
+				decoding="async"
+				class="h-full w-full object-cover"
+			/>
 		</div>
 	)
 }
-{data.draft ? <span class="text-base text-red-500">(Draft)</span> : null}
+{data.draft ? <span class="text-base text-red-500">{t("draft")}</span> : null}
 <h1 class="title">
 	{data.title}
 </h1>
 <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
 	<p class="font-semibold">
 		<FormattedDate date={data.published} /> /{" "}
-		{readingTime}
+		{formatReadingTime(readingTime)}
 	</p>
 	{
 		data.updatedDate && (
 			<span class="bg-quote/5 text-quote rounded-lg px-2 py-1">
-				Updated:
+				{t("updated")}
 				<FormattedDate class="ms-1" date={data.updatedDate} />
 			</span>
 		)
@@ -62,7 +80,7 @@ const {
 				<>
 					{/* prettier-ignore */}
 					<span class="contents">
-						<a class="cactus-link inline-block before:content-['#']" data-pagefind-filter={`tag:${tag}`} href={`/tags/${tag}/`}><span class="sr-only">View more blogs with the tag&nbsp;</span>{tag}
+						<a class="cactus-link inline-block before:content-['#']" data-pagefind-filter={`tag:${tag}`} href={tagHref(tag)}><span class="sr-only">{t("viewTagged")}&nbsp;</span>{tag}
 						</a>{i < data.tags.length - 1 && ", "}
 					</span>
 				</>

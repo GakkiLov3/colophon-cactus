@@ -4,64 +4,80 @@ import type { GetStaticPaths, InferGetStaticPropsType } from "astro";
 import { Icon } from "astro-icon/components";
 import PostPreview from "@/components/blog/PostPreview.astro";
 import Pagination from "@/components/Paginator.astro";
-import { getAllPosts, getTagMeta, getUniqueTags } from "@/data/post";
+import { getAllPosts, getTagMeta, getUniqueTags, tagToSlug } from "@/data/post";
 import PageLayout from "@/layouts/Base.astro";
+import { sitePostsPerPage } from "@/site.config";
 import { collectionDateSort } from "@/utils/date";
+import { formatPostsAbout, t } from "../../../i18n";
 
 export const getStaticPaths = (async ({ paginate }) => {
 	const allPosts = await getAllPosts();
 	const sortedPosts = allPosts.sort(collectionDateSort);
 	const uniqueTags = getUniqueTags(sortedPosts);
+	const bySlug = new Map<string, { label: string; posts: typeof sortedPosts }>();
 
-	return uniqueTags.flatMap((tag) => {
-		const postsWithTag = sortedPosts.filter((post) => post.data.tags.includes(tag));
-		return paginate(postsWithTag, {
-			pageSize: 10,
-			params: { tag },
-		});
-	});
+	for (const tag of uniqueTags) {
+		const slug = tagToSlug(tag);
+		const existing = bySlug.get(slug);
+		const matching = sortedPosts.filter((post) =>
+			post.data.tags.some((item) => tagToSlug(item) === slug),
+		);
+		if (!existing) {
+			bySlug.set(slug, { label: tag, posts: matching });
+		}
+	}
+
+	return [...bySlug.entries()].flatMap(([slug, entry]) =>
+		paginate(entry.posts, {
+			pageSize: sitePostsPerPage,
+			params: { tag: slug },
+			props: { tagLabel: entry.label },
+		}),
+	);
 }) satisfies GetStaticPaths;
 
 type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 
-const { page } = Astro.props as Props;
+const { page, tagLabel } = Astro.props as Props;
 const { tag } = Astro.params;
-const tagMeta = await getTagMeta(tag);
+const displayTag = tagLabel || tag;
+const tagMeta = await getTagMeta(displayTag);
 
 const TagContent = tagMeta ? (await render(tagMeta)).Content : null;
+const headingTitle = tagMeta?.data.title ?? formatPostsAbout(displayTag);
 
 const meta = {
-	description: tagMeta?.data.description ?? `View all posts with the tag - ${tag}`,
-	title: tagMeta?.data.title ?? `Posts about ${tag}`,
+	description: tagMeta?.data.description ?? `${t("viewTagged")} - ${displayTag}`,
+	title: headingTitle,
 };
 
 const paginationProps = {
 	...(page.url.prev && {
 		prevUrl: {
-			text: "← Previous Tags",
+			text: t("prevPage"),
 			url: page.url.prev,
 		},
 	}),
 	...(page.url.next && {
 		nextUrl: {
-			text: "Next Tags →",
+			text: t("nextPage"),
 			url: page.url.next,
 		},
 	}),
 };
 ---
 
-<PageLayout meta={meta}>
-	<nav class="mb-8" aria-label="Breadcrumbs">
+<PageLayout meta={meta} prevUrl={page.url.prev} nextUrl={page.url.next}>
+	<nav class="mb-8" aria-label={t("breadcrumbs")}>
 		<ul class="flex items-center">
 			<li class="flex items-center">
-				<a class="text-accent" href="/tags/">Tags</a>
+				<a class="text-accent" href="/tags/">{t("tags")}</a>
 				<Icon aria-hidden="true" name="mdi:chevron-right" class="mx-1.5" />
 			</li>
-			<li aria-current="page" class=""><span aria-hidden="true">#</span>{tag}</li>
+			<li aria-current="page" class=""><span aria-hidden="true">#</span>{displayTag}</li>
 		</ul>
 	</nav>
-	<h1 class="title capitalize">{tagMeta?.data.title ?? `Posts about ${tag}`}</h1>
+	<h1 class="title">{headingTitle}</h1>
 	<div class="prose prose-sm prose-cactus mb-16 max-w-none">
 		{tagMeta?.data.description && <p>{tagMeta.data.description}</p>}
 		{TagContent && <TagContent />}

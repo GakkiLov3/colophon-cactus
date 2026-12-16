@@ -1,9 +1,9 @@
 ---
 import { type CollectionEntry, render } from "astro:content";
-
 import Masthead from "@/components/blog/Masthead.astro";
 import TOC from "@/components/blog/TOC.astro";
 import WebMentions from "@/components/blog/webmentions/index.astro";
+import { t } from "../i18n";
 
 import BaseLayout from "./Base.astro";
 
@@ -12,9 +12,9 @@ interface Props {
 }
 
 const { post } = Astro.props;
-const { ogImage, title, description, updatedDate, published } = post.data;
-const socialImage = ogImage ?? `/og-image/${post.id}.png`;
-const articleDate = updatedDate?.toISOString() ?? published.toISOString();
+const { ogImage, cover, title, description, updatedDate, published, tags } = post.data;
+const socialImage = (ogImage || cover || "").trim();
+const articleDate = published.toISOString();
 const { headings, remarkPluginFrontmatter } = await render(post);
 const readingTime: string = remarkPluginFrontmatter.readingTime;
 ---
@@ -22,6 +22,9 @@ const readingTime: string = remarkPluginFrontmatter.readingTime;
 <BaseLayout
 	meta={{
 		articleDate,
+		updatedDate: updatedDate?.toISOString(),
+		tags,
+		isArticle: true,
 		description,
 		ogImage: socialImage,
 		title,
@@ -44,7 +47,7 @@ const readingTime: string = remarkPluginFrontmatter.readingTime;
 		data-show="false"
 		id="to-top-btn"
 	>
-		<span class="sr-only">Back to top</span>
+		<span class="sr-only">{t("backToTop")}</span>
 		<svg
 			aria-hidden="true"
 			class="h-6 w-6"
@@ -58,8 +61,6 @@ const readingTime: string = remarkPluginFrontmatter.readingTime;
 			<path d="M4.5 15.75l7.5-7.5 7.5 7.5" stroke-linecap="round" stroke-linejoin="round"></path>
 		</svg>
 	</button>
-</BaseLayout>
-
 <script>
 	const scrollBtn = document.getElementById("to-top-btn") as HTMLButtonElement;
 	const targetHeader = document.getElementById("blog-hero") as HTMLDivElement;
@@ -78,3 +79,4 @@ const readingTime: string = remarkPluginFrontmatter.readingTime;
 	const observer = new IntersectionObserver(callback);
 	observer.observe(targetHeader);
 </script>
+</BaseLayout>

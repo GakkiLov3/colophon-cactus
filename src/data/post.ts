@@ -29,11 +29,34 @@ export function getAllTags(posts: CollectionEntry<"post">[]) {
 	return posts.flatMap((post) => [...post.data.tags]);
 }
 
+/** 把任意标签（含 /、#、?、空格）规范成安全的单段 URL slug */
+export function tagToSlug(tag: string): string {
+	const cleaned = tag
+		.trim()
+		.toLowerCase()
+		.replace(/#/g, "-sharp-")
+		.replace(/\+/g, "-plus-")
+		.replace(/[/\\?%\s]+/g, "-")
+		.replace(/-+/g, "-")
+		.replace(/^-|-$/g, "");
+	return !cleaned || cleaned === "." || cleaned === ".." ? "tag" : cleaned;
+}
+
+export function tagHref(tag: string): string {
+	return `/tags/${encodeURIComponent(tagToSlug(tag))}/`;
+}
+
 /** returns all unique tags created from posts
  *  Note: This function doesn't filter draft posts, pass it the result of getAllPosts above to do so.
  *  */
 export function getUniqueTags(posts: CollectionEntry<"post">[]) {
-	return [...new Set(getAllTags(posts))];
+	return [
+		...new Set(
+			getAllTags(posts)
+				.map((item) => item.trim())
+				.filter(Boolean),
+		),
+	];
 }
 
 /** returns a count of each unique tag - [[tagName, count], ...]

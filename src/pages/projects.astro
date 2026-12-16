@@ -1,38 +1,61 @@
 ---
 import { getCollection } from "astro:content";
+import path from "node:path";
+import { readImageSize } from "@/_colophon/images";
+import { isSafeAssetUrl, isSafeLink } from "@/_colophon/social";
 import PageLayout from "@/layouts/Base.astro";
+import { siteBuildLang } from "@/site.config";
+import { formatProjectPeriod } from "../_colophon/i18n";
+import { t } from "../i18n";
 
 const projects = (await getCollection("projects")).sort(
 	(a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title),
 );
 
-const meta = { title: "作品", description: "作品" };
+const publicDir = path.resolve(process.cwd(), "public");
+const meta = { title: t("projects"), description: t("projectsDesc") };
 ---
 
 <PageLayout meta={meta}>
-	<h1 class="title mb-6">作品</h1>
+	<h1 class="title mb-6">{t("projects")}</h1>
 	{
 		projects.length === 0 ? (
-			<p class="text-muted">还没有作品。</p>
+			<p class="text-muted">{t("noProjects")}</p>
 		) : (
 			<ul class="space-y-6" role="list">
-				{projects.map((project) => (
-					<li>
-						{project.data.cover && (
-							<img src={project.data.cover} alt="" class="mb-3 aspect-video w-full rounded object-cover" />
-						)}
-						<h2 class="text-lg font-semibold">
-							{project.data.link ? (
-								<a class="cactus-link" href={project.data.link} target="_blank" rel="noreferrer">
-									{project.data.title}
-								</a>
-							) : (
-								project.data.title
+				{projects.map((project) => {
+					const cover = (project.data.cover || "").trim();
+					const coverSafe = cover && isSafeAssetUrl(cover);
+					const coverSize = coverSafe && cover.startsWith("/") ? readImageSize(publicDir, cover) : null;
+					const safeLink = project.data.link && isSafeLink(project.data.link) ? project.data.link.trim() : "";
+					const period = formatProjectPeriod(project.data.start, project.data.end, siteBuildLang);
+					return (
+						<li data-project-period={period} data-project-order={String(project.data.order ?? 0)}>
+							{coverSafe && (
+								<img
+									src={cover}
+									alt={project.data.title}
+									width={coverSize?.width}
+									height={coverSize?.height}
+									loading="lazy"
+									decoding="async"
+									class="mb-3 aspect-video w-full rounded object-cover"
+								/>
 							)}
-						</h2>
-						{project.data.description && <p class="text-muted mt-1">{project.data.description}</p>}
-					</li>
-				))}
+							<h2 class="text-lg font-semibold">
+								{safeLink ? (
+									<a class="cactus-link" href={safeLink} target="_blank" rel="noopener noreferrer">
+										{project.data.title}
+									</a>
+								) : (
+									project.data.title
+								)}
+							</h2>
+							{period && <p class="text-muted mt-1 font-mono text-xs">{period}</p>}
+							{project.data.description && <p class="text-muted mt-1">{project.data.description}</p>}
+						</li>
+					);
+				})}
 			</ul>
 		)
 	}

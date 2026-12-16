@@ -1,12 +1,13 @@
 import { defineCollection } from "astro:content";
 import { glob } from "astro/loaders";
 import { z } from "astro/zod";
+import { isSafeAssetUrl, isSafeLink } from "./_colophon/social";
 
 function removeDupsAndLowerCase(array: string[]) {
-	return [...new Set(array.map((str) => str.toLowerCase()))];
+	return [...new Set(array.map((str) => str.trim().toLowerCase()).filter(Boolean))];
 }
 
-const titleSchema = z.string().max(120);
+const titleSchema = z.string();
 
 const baseSchema = z.object({
 	title: titleSchema,
@@ -17,9 +18,16 @@ const post = defineCollection({
 	loader: glob({ base: "./src/content/posts", pattern: "**/*.{md,mdx}" }),
 	schema: baseSchema.extend({
 		description: z.string().default(""),
-		cover: z.string().optional().default(""),
+		cover: z
+			.string()
+			.optional()
+			.default("")
+			.transform((value) => (isSafeAssetUrl(value) ? value.trim() : "")),
 		draft: z.boolean().default(false),
-		ogImage: z.string().optional(),
+		ogImage: z
+			.string()
+			.optional()
+			.transform((value) => (value && isSafeAssetUrl(value) ? value.trim() : undefined)),
 		tags: z.array(z.string()).default([]).transform(removeDupsAndLowerCase),
 		published: z
 			.string()
@@ -34,14 +42,30 @@ const post = defineCollection({
 });
 
 /** Colophon 契约：title, cover, link, description, order */
+const projectMonth = z
+	.string()
+	.optional()
+	.default("")
+	.transform((value) => value.trim());
+
 const projects = defineCollection({
 	loader: glob({ base: "./src/content/projects", pattern: "**/*.{md,mdx}" }),
 	schema: z.object({
 		title: titleSchema,
-		cover: z.string().optional().default(""),
-		link: z.string().optional().default(""),
+		cover: z
+			.string()
+			.optional()
+			.default("")
+			.transform((value) => (isSafeAssetUrl(value) ? value.trim() : "")),
+		link: z
+			.string()
+			.optional()
+			.default("")
+			.transform((value) => (isSafeLink(value) ? value.trim() : "")),
 		description: z.string().optional().default(""),
 		order: z.number().default(0),
+		start: projectMonth,
+		end: projectMonth,
 	}),
 });
 
@@ -53,4 +77,23 @@ const tag = defineCollection({
 	}),
 });
 
-export const collections = { post, projects, tag };
+const spec = defineCollection({
+	loader: glob({ base: "./src/content/spec", pattern: "**/*.{md,mdx}" }),
+	schema: z.looseObject({
+		title: titleSchema.optional(),
+	}),
+});
+
+/** 小笺：扁平 *.md，frontmatter 只有 date（YYYY-MM-DD，字符串或 YAML Date），没有 tags */
+const notes = defineCollection({
+	loader: glob({ base: "./src/content/notes", pattern: "**/*.{md,mdx}" }),
+	schema: z.object({
+		date: z
+			.union([z.string(), z.date()])
+			.transform((value) =>
+				value instanceof Date ? value.toISOString().slice(0, 10) : value.trim(),
+			),
+	}),
+});
+
+export const collections = { post, projects, tag, spec, notes };

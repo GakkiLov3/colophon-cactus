@@ -8,30 +8,38 @@ import expressiveCode from "astro-expressive-code";
 import icon from "astro-icon";
 import robotsTxt from "astro-robots-txt";
 import webmanifest from "astro-webmanifest";
-import { satteriAdmonitionsPlugin } from "./src/plugins/admonitions";
-import { satteriGithubCardPlugin } from "./src/plugins/github-cards";
+import { satteriImgMetaPlugin } from "./src/_colophon/images";
+import { satteriColophonMdastPlugins } from "./src/_colophon/markdown";
+import { robotsPolicy } from "./src/_colophon/robots";
 import {
 	satteriAutolinkHeadingsPlugin,
 	satteriExternalLinksPlugin,
 	satteriFootnoteLabelPlugin,
+	satteriKatexPlugin,
 	satteriReadingTimePlugin,
+	satteriTaskCheckboxPlugin,
 	satteriUnwrapImagesPlugin,
 } from "./src/plugins/satteri";
-import { expressiveCodeOptions, siteConfig } from "./src/site.config";
+import { expressiveCodeOptions, siteBuildLang, siteConfig, siteFeatures } from "./src/site.config";
 
 // https://astro.build/config
 export default defineConfig({
 	site: process.env.SITE_URL || siteConfig.url,
 	base: process.env.BASE_PATH || "/",
+	outDir: process.env.SITE_OUT_DIR || "dist",
 	image: {
 		domains: ["webmention.io"],
 	},
 	integrations: [
 		expressiveCode(expressiveCodeOptions),
 		icon(),
-		sitemap(),
+		sitemap({ lastmod: new Date() }),
 		mdx(),
-		robotsTxt(),
+		robotsTxt({
+			// 站点是否允许收录，由 site.json#features.robots 决定
+			policy: robotsPolicy(siteFeatures.robots),
+			sitemap: siteFeatures.robots === false ? false : true,
+		}),
 		webmanifest({
 			// See: https://github.com/alextim/astro-lib/blob/main/packages/astro-webmanifest/README.md
 			name: siteConfig.title,
@@ -55,7 +63,7 @@ export default defineConfig({
 					type: "image/png",
 				},
 			],
-			start_url: "/",
+			start_url: process.env.BASE_PATH || "/",
 			background_color: "#1d1f21",
 			theme_color: "#2bbc8a",
 			display: "standalone",
@@ -68,18 +76,24 @@ export default defineConfig({
 	],
 	markdown: {
 		processor: satteri({
-			features: { directive: true },
+			features: { directive: true, ...(siteFeatures.katex ? { math: true } : {}) },
 			mdastPlugins: [
 				satteriUnwrapImagesPlugin(),
 				satteriReadingTimePlugin(),
-				satteriGithubCardPlugin(),
-				satteriAdmonitionsPlugin(),
+				...satteriColophonMdastPlugins(),
 			],
 			hastPlugins: [
+				...(siteFeatures.katex ? [satteriKatexPlugin()] : []),
 				satteriHeadingIdsPlugin(),
 				satteriAutolinkHeadingsPlugin(),
 				satteriFootnoteLabelPlugin(),
 				satteriExternalLinksPlugin(),
+				satteriImgMetaPlugin(),
+				satteriTaskCheckboxPlugin(
+					/^zh/i.test(siteBuildLang)
+						? { done: "已完成任务", todo: "未完成任务" }
+						: { done: "Completed task", todo: "Incomplete task" },
+				),
 			],
 		}),
 	},
