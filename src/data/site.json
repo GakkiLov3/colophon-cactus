@@ -1,18 +1,24 @@
 {
-	"themeColorHue": 250,
-	"lang": "zh_CN",
-	"features": {
-		"rss": true,
-		"robots": true,
-		"katex": true
-	},
-	"shareImage": "",
-	"analytics": {
-		"id": "",
-		"showOnSite": false
-	},
-	"verification": {
-		"google": "",
-		"bing": ""
-	}
+  "themeColorHue": 158,
+  "lang": "zh_CN",
+  "features": {
+    "rss": true,
+    "robots": true,
+    "katex": true
+  },
+  "shareImage": "/uploads/banman-banner-2026-06-08.jpg",
+  "analytics": {
+    "id": "",
+    "showOnSite": false
+  },
+  "verification": {
+    "google": "",
+    "bing": ""
+  },
+  "identity": {
+    "logo": "/uploads/banman-logo-2026-06-08.jpg",
+    "favicon": "/uploads/banman-logo-2026-06-08.jpg",
+    "footer": "© 2026 半满 · 林小满"
+  },
+  "postsPerPage": 10
 }
