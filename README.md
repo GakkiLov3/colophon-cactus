@@ -1,12 +1,19 @@
-# Astro Cactus · Colophon 0.4 theme
+# Astro Cactus · Colophon 主题演示站
 
-Colophon adaptation of [Astro Cactus](https://github.com/chrismwilliams/astro-theme-cactus) by Chris Williams (MIT).
+> 在线演示：<https://gakkilov3.github.io/colophon-cactus/> · 主仓库：[Colophon](https://github.com/GakkiLov3/colophon) · 主题源码：[colophon-themes/themes/cactus](https://github.com/GakkiLov3/colophon-themes/tree/main/themes/cactus) · [Releases](https://github.com/GakkiLov3/colophon/releases)
+> 这是 Colophon 的 Astro Cactus 官方演示站，展示当前主题契约、`/notes/` 小笺热力图与多语言外壳；内容为演示 starter，不是个人正式站点。
 
-- Minimal single-column blog built on Astro 7 with Tailwind CSS and Sätteri Markdown rendering.
-- Implements the Colophon 0.4 content contract: flat `src/content/posts/*.md`, `src/content/projects/*.md`, `src/content/notes/*.md` (小笺, no tags), `src/content/spec/about.md` and `src/data/{profile,site}.json`.
-- `/notes/` is a 53-week activity heatmap driven by `var(--color-accent)`, with clickable populated days jumping to the month/day grouped timeline. Empty state and navigation entry are localized.
-- Shared head, i18n, Markdown, analytics, URL safety and notes helpers come from `src/_colophon/` (synced from `colophon-themes/_shared` via `pnpm sync:kit`). Do not edit copied files directly.
-- Build: `pnpm install && SITE_URL=https://example.com BASE_PATH=/ pnpm build` (or `pnpm dev`). Check from the themes repo: `node scripts/check-theme.mjs cactus`.
-- Styling/accessibility details: skip link, focus rings, color-scheme, reduced-motion support, form labels and Pagefind search stay in sync with the Colophon theme contract (`../../THEMES.md`).
+- Colophon adaptation of [Astro Cactus](https://github.com/chrismwilliams/astro-theme-cactus) by Chris Williams (MIT).
+- 内容位置遵循 Colophon 内容契约（0.4+，当前与 Colophon 0.5.3 配套）：扁平 `src/content/posts/*.md`、`src/content/projects/*.md`、`src/content/notes/*.md`（小笺无 tags）、`src/content/spec/about.md` 与 `src/data/{profile,site}.json`。
+- `/notes/` 展示 53 周活动热力图，点击有内容的日期格跳到当天时间线；主题主色随 `themeColorHue` 变化，支持 `zh_CN` / `en` 外壳。
+- 共享 head、i18n、Markdown、analytics、URL 安全与 notes 实现来自 `colophon-themes/_shared`，在本仓库的 `src/_colophon/` 中保持同步，不直接手改。
+- 本地预览：`pnpm install && pnpm dev`；构建检查：`SITE_URL=https://example.com BASE_PATH=/ pnpm build`。
+- 主题契约：[THEMES.md](https://github.com/GakkiLov3/colophon-themes/blob/main/THEMES.md) · 贡献：[CONTRIBUTING.md](https://github.com/GakkiLov3/colophon-themes/blob/main/CONTRIBUTING.md)
 
-See the Colophon repository for the content model, deployment workflow and 0.4.x release notes. Keep the upstream MIT license notice.
+## 如何拥有同款站点
+
+打开 <https://colophonapp.pages.dev/app/>，用自己的 GitHub 账号登录，在主题里选择 **Astro Cactus**，写下自己的内容并发布。也可以把提示词复制给你的 AI Agent，通过 Colophon MCP 维护站点。
+
+## 许可
+
+主题代码沿用上游 MIT 许可（见 `LICENSE`）；你写的内容归你自己。
